@@ -211,17 +211,23 @@ class OrDivider extends StatelessWidget {
 
 // Powered by text
 class PoweredByText extends StatelessWidget {
-  const PoweredByText({super.key});
+  final double fontSize;
+
+  const PoweredByText({
+    super.key,
+    this.fontSize = 11,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Text(
         'Powered by Trainco (PVT) LTD',
         style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: Color(0xFF737C8C),
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+          color: AppColors.textSecondary,
         ),
       ),
     );
