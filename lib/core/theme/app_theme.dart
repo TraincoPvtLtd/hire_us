@@ -4,7 +4,7 @@ import 'package:hire_us/core/theme/app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get LightTheme {
+  static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,

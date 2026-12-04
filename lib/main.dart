@@ -15,7 +15,7 @@ class HireUsApp extends StatelessWidget{
     return MaterialApp(
       title: 'HireUs',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.LightTheme,
+      theme: AppTheme.lightTheme,
       home: const WelcomeScreen(),
     );
   }
