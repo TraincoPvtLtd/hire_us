@@ -19,6 +19,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           BRANCH="${GITHUB_REF#refs/heads/}"
+
+          # Check if there are new commits ahead of main
+          AHEAD_BY=$(gh api "repos/${{ github.repository }}/compare/main...$BRANCH" --jq '.ahead_by')
+          if [ "$AHEAD_BY" -eq 0 ]; then
+            echo "No new commits between main and $BRANCH. Skipping PR creation."
+            exit 0
+          fi
+
           EXISTING_PR=$(gh pr list --repo ${{ github.repository }} --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
 
           if [ -z "$EXISTING_PR" ]; then
