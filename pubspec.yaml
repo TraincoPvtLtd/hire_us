@@ -15,15 +15,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   lottie: ^3.8.2
   country_picker: ^2.0.28
-<<<<<<< Updated upstream
+
   image_picker: ^1.2.4
   file_picker: ^13.6.0
   google_fonts: ^9.0.0
-=======
-  google_fonts: ^9.0.0
-  image_picker: ^1.2.4
-  file_picker: ^13.6.3
->>>>>>> Stashed changes
+
 
 dev_dependencies:
   flutter_test:
