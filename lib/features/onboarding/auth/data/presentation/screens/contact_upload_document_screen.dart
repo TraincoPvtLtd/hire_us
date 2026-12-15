@@ -476,7 +476,7 @@ class _ContractorDocumentUploadScreenState
                           ),
 
 
-                          const SizedBox(height: 4),
+
 
                           const SizedBox(height: 14),
 
