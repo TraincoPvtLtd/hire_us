@@ -250,4 +250,8 @@ class WorkerTypeScreen extends StatelessWidget {
       ),
     );
   }
+<<<<<<< Updated upstream
 }
+=======
+}
+>>>>>>> Stashed changes
