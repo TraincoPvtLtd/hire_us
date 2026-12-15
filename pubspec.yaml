@@ -16,6 +16,11 @@ dependencies:
   lottie: ^3.8.2
   country_picker: ^2.0.28
 
+  image_picker: ^1.2.4
+  file_picker: ^13.6.0
+  google_fonts: ^9.0.0
+
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
