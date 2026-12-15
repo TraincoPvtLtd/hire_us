@@ -485,11 +485,9 @@ class _UploadDocumentsScreenState
                             repeat: true,
                           ),
 
-<<<<<<< Updated upstream
-                          const SizedBox(height: 4),
-=======
 
->>>>>>> Stashed changes
+                          const SizedBox(height: 4),
+
 
                           const SizedBox(height: 14),
 
@@ -803,8 +801,8 @@ class _DashedBorderPainter extends CustomPainter {
     return oldDelegate.color != color ||
         oldDelegate.radius != radius;
   }
-<<<<<<< Updated upstream
+
 }
-=======
-}
->>>>>>> Stashed changes
+
+
+
