@@ -12,7 +12,7 @@ class LanguageSelectionScreen extends StatefulWidget {
 }
 
 class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
-  String selectedLanguage = 'Sinhala';
+  String selectedLanguage = 'සිංහල';
 
   Widget languageOption(String text, String symbol) {
     final isSelected = selectedLanguage == text;
@@ -86,7 +86,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          languageOption('Sinhala', 'A'),
+          languageOption('සිංහල', 'අ'),
           languageOption('தமிழ்', 'அ'),
           languageOption('English', 'A'),
           const SizedBox(height: 10),
@@ -101,9 +101,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
               );
             },
           ),
-          const SizedBox(height: 20),
-          const PoweredByText(),
           const Spacer(),
+          const PoweredByText(fontSize: 13),
+          const SizedBox(height: 22),
         ],
       ),
     );
