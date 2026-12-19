@@ -52,6 +52,8 @@ class ApprovalStatusScreen extends StatelessWidget {
                             'assets/animations/Profile Scanning.json',
                             height: 225,
                             fit: BoxFit.contain,
+                            repeat: true,
+                            reverse: true,
                           ),
                         ),
                       ),

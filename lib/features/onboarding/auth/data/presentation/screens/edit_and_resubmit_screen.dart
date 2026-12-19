@@ -50,6 +50,8 @@ class EditAndResubmitScreen extends StatelessWidget {
                         width: 64,
                         height: 64,
                         fit: BoxFit.contain,
+                        repeat: true,
+                        reverse: true,
                       ),
                       const SizedBox(height: 4),
                       Text(
