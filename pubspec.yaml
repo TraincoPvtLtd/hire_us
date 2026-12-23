@@ -26,6 +26,7 @@ dev_dependencies:
 
 
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 
 flutter:
@@ -35,3 +36,11 @@ flutter:
     - assets/images/
     - assets/animations/
     - assets/icons/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/hire_us_logo_icon.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FFFFFF"

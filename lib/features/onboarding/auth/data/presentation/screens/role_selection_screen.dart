@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
+import 'package:hire_us/features/onboarding/auth/data/presentation/screens/individual_provider_reg_screen.dart';
 import 'package:hire_us/features/onboarding/auth/data/presentation/screens/residential_reg_screen.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 import 'package:lottie/lottie.dart';
@@ -37,7 +38,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
           builder: (context) => const ResidentialRegScreen(),
         ),
       );
-      return;
+
+    }else{
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (context) => const IndividualProviderRegScreen(),
+        ),
+      );
     }
 
     AppAlert.info(

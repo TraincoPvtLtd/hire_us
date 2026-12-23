@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
+import 'package:hire_us/features/onboarding/auth/data/presentation/screens/choose_your_skill_screen.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -239,6 +240,11 @@ class _IndividualProviderRegScreenState
       context,
       'Saved profile for ${_displayNameController.text.trim()}.',
     );
+
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (context) => const ChooseSkillsScreen()));
   }
 
   Widget _field({

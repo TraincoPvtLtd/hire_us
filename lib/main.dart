@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
-import 'package:hire_us/features/onboarding/auth/data/presentation/screens/login_screen.dart';
+import 'package:hire_us/features/onboarding/presentation/screens/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +41,7 @@ class HireUsApp extends StatelessWidget {
         ),
       ),
 
-      home: const LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }

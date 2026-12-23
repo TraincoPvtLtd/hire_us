@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
+import 'package:hire_us/features/onboarding/auth/data/presentation/screens/Individual_document_upload_screen.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 
 class ChooseSkillsScreen extends StatefulWidget {
@@ -80,11 +81,20 @@ class _ChooseSkillsScreenState extends State<ChooseSkillsScreen> {
     }
     if (widget.onNext != null) {
       widget.onNext!(Set<String>.unmodifiable(_selectedSkills));
+
+
+
       return;
     }
     AppAlert.success(
       context,
       'Selected ${_selectedSkills.length} skill(s).',
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const UploadDocumentsScreen(),
+      ),
     );
   }
 

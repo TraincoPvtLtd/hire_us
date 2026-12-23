@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
+import 'package:hire_us/features/onboarding/auth/data/presentation/screens/approval_status_screen.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
@@ -235,6 +236,14 @@ class _UploadDocumentsScreenState extends State<UploadDocumentsScreen> {
         );
       } else {
         if (!mounted) return;
+
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (context) => const ApprovalStatusScreen(),
+            ),
+        );
+
         AppAlert.success(context, 'Documents are ready for submission.');
       }
     } catch (_) {
@@ -255,7 +264,12 @@ class _UploadDocumentsScreenState extends State<UploadDocumentsScreen> {
         top: false,
         child: Padding(
           padding: EdgeInsets.only(top: 8, bottom: 16),
-          child: PoweredByText(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PoweredByText(),
+            ],
+          ),
         ),
       ),
       body: SafeArea(

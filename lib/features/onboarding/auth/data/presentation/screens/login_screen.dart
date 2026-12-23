@@ -4,6 +4,7 @@ import 'package:hire_us/core/theme/app_colors.dart';
 import 'package:hire_us/core/widgets/app_alert.dart';
 import 'package:hire_us/features/onboarding/auth/data/presentation/screens/mobile_number_screen.dart';
 import 'package:hire_us/features/onboarding/auth/data/presentation/screens/residential_reg_screen.dart';
+import 'package:hire_us/features/onboarding/auth/home/data/presentation/screens/home_screen.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -61,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const MobileNumberScreen(),
+          builder: (context) => const IndividualHomeScreen(),
         ),
       );
     } finally {
