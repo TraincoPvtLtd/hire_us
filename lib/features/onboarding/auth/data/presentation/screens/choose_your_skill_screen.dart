@@ -1,32 +1,30 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hire_us/core/theme/app_colors.dart';
+import 'package:hire_us/core/widgets/app_alert.dart';
+import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
 
 class ChooseSkillsScreen extends StatefulWidget {
-  const ChooseSkillsScreen({super.key});
+  final Set<String> initialSelectedSkills;
+  final ValueChanged<Set<String>>? onNext;
+
+  const ChooseSkillsScreen({
+    super.key,
+    this.initialSelectedSkills = const {},
+    this.onNext,
+  });
 
   @override
-  State<ChooseSkillsScreen> createState() =>
-      _ChooseSkillsScreenState();
+  State<ChooseSkillsScreen> createState() => _ChooseSkillsScreenState();
 }
 
-class _ChooseSkillsScreenState
-    extends State<ChooseSkillsScreen> {
-  final Color _primaryColor = const Color(0xFF2D69AE);
-
-  final TextEditingController _searchController =
-  TextEditingController();
+class _ChooseSkillsScreenState extends State<ChooseSkillsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  late final Set<String> _selectedSkills = Set<String>.from(
+    widget.initialSelectedSkills,
+  );
 
   String _searchQuery = '';
-
-  final Set<String> _selectedSkills = {
-    'Electrician',
-    'House Wiring',
-    'Generator & Inverter Setup',
-    'Auto Electrician',
-    'Alternator & Starter Motor Repair',
-    'Battery Jumpstart & Replacement',
-  };
 
   final Map<String, Map<String, List<String>>> _categories = {
     'Construction and Maintenance': {
@@ -55,131 +53,188 @@ class _ChooseSkillsScreenState
     super.dispose();
   }
 
-  void _toggleSkill(String skill) {
+  void _toggleSkill(String skill, {String? parent}) {
     setState(() {
       if (_selectedSkills.contains(skill)) {
         _selectedSkills.remove(skill);
       } else {
         _selectedSkills.add(skill);
+        if (parent != null) {
+          _selectedSkills.add(parent);
+        }
       }
     });
   }
 
   bool _matchesSearch(String value) {
-    return value.toLowerCase().contains(
-      _searchQuery.toLowerCase(),
+    final trimmed = _searchQuery.trim().toLowerCase();
+    if (trimmed.isEmpty) return true;
+    return value.toLowerCase().contains(trimmed);
+  }
+
+  void _handleNext() {
+    FocusScope.of(context).unfocus();
+    if (_selectedSkills.isEmpty) {
+      AppAlert.warning(context, 'Please select at least one skill.');
+      return;
+    }
+    if (widget.onNext != null) {
+      widget.onNext!(Set<String>.unmodifiable(_selectedSkills));
+      return;
+    }
+    AppAlert.success(
+      context,
+      'Selected ${_selectedSkills.length} skill(s).',
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 28),
+    final hasQuery = _searchQuery.trim().isNotEmpty;
+    final hasMatches = _categories.entries.any((category) {
+      return category.value.entries.any((entry) {
+        return _matchesSearch(category.key) ||
+            _matchesSearch(entry.key) ||
+            entry.value.any(_matchesSearch);
+      });
+    });
 
-              Image.asset(
-                'assets/images/hire_us_logo.png',
-                width: 108,
-                height: 42,
-                fit: BoxFit.contain,
-              ),
-
-              const SizedBox(height: 12),
-
-              Center(
-                child: Text(
-                  'Choose your skills',
-                  style: GoogleFonts.josefinSans(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              _buildSearchField(),
-
-              const SizedBox(height: 16),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                    children: [
-                      ..._categories.entries.map(
-                            (category) => _buildCategory(
-                          category.key,
-                          category.value,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        resizeToAvoidBottomInset: true,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    const HireUsLogo(width: 108),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Text(
+                        'Choose your skills',
+                        style: GoogleFonts.josefinSans(
+                          fontSize: 29,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-
-                      const SizedBox(height: 12),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 20),
+                    _buildSearchField(hasQuery),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: hasMatches
+                          ? SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ..._categories.entries.map(
+                                  (category) => _buildCategory(
+                                category.key,
+                                category.value,
+                                hasQuery,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
+                      )
+                          : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.search_off_rounded,
+                                size: 40,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'No matching skills found',
+                                style: GoogleFonts.josefinSans(
+                                  fontSize: 15,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
+        bottomNavigationBar: _buildBottomSection(),
       ),
-
-      bottomNavigationBar: _buildBottomSection(),
     );
   }
 
-  Widget _buildSearchField() {
-    return Container(
-      height: 45,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFE5E7EB),
-          width: 1,
-        ),
+  Widget _buildSearchField(bool hasQuery) {
+    return TextField(
+      controller: _searchController,
+      textInputAction: TextInputAction.search,
+      onChanged: (value) {
+        setState(() => _searchQuery = value);
+      },
+      style: GoogleFonts.josefinSans(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textPrimary,
       ),
-      child: TextField(
-        controller: _searchController,
-        onChanged: (value) {
-          setState(() {
-            _searchQuery = value;
-          });
-        },
-        style: GoogleFonts.roboto(
-          fontSize: 13,
-          color: Colors.black,
+      decoration: InputDecoration(
+        hintText: 'Search Skills',
+        hintStyle: GoogleFonts.josefinSans(
+          fontSize: 13.5,
+          color: AppColors.textSecondary,
         ),
-        decoration: InputDecoration(
-          hintText: 'Search Skills',
-          hintStyle: GoogleFonts.roboto(
-            fontSize: 13,
-            color: Colors.black,
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: AppColors.textSecondary,
+          size: 21,
+        ),
+        suffixIcon: hasQuery
+            ? IconButton(
+          tooltip: 'Clear search',
+          onPressed: () {
+            _searchController.clear();
+            setState(() => _searchQuery = '');
+          },
+          icon: const Icon(
+            Icons.close_rounded,
+            color: AppColors.textSecondary,
+            size: 19,
           ),
-          suffixIcon: const Icon(
-            Icons.search_rounded,
-            color: Colors.black,
-            size: 22,
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 12,
-          ),
-          border: InputBorder.none,
+        )
+            : null,
+        filled: true,
+        fillColor: AppColors.surface,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
       ),
     );
@@ -188,6 +243,7 @@ class _ChooseSkillsScreenState
   Widget _buildCategory(
       String title,
       Map<String, List<String>> skills,
+      bool hasQuery,
       ) {
     final visibleSkills = skills.entries.where((entry) {
       return _matchesSearch(title) ||
@@ -211,10 +267,8 @@ class _ChooseSkillsScreenState
         ),
       );
 
-      final showSubSkills =
-          entry.value.isNotEmpty &&
-              (_selectedSkills.contains(entry.key) ||
-                  _searchQuery.isNotEmpty);
+      final showSubSkills = entry.value.isNotEmpty &&
+          (_selectedSkills.contains(entry.key) || hasQuery);
 
       if (showSubSkills) {
         skillWidgets.add(
@@ -224,27 +278,18 @@ class _ChooseSkillsScreenState
             children: List<Widget>.from(currentRow),
           ),
         );
-
         currentRow = [];
-
+        skillWidgets.add(const SizedBox(height: 12));
+        final filteredChildren = entry.value.where((skill) {
+          return !hasQuery ||
+              _matchesSearch(skill) ||
+              _matchesSearch(entry.key) ||
+              _matchesSearch(title);
+        }).toList();
         skillWidgets.add(
-          const SizedBox(height: 12),
+          _buildSubSkills(filteredChildren, parent: entry.key),
         );
-
-        skillWidgets.add(
-          _buildSubSkills(
-            entry.value.where((skill) {
-              return _searchQuery.isEmpty ||
-                  _matchesSearch(skill) ||
-                  _matchesSearch(entry.key) ||
-                  _matchesSearch(title);
-            }).toList(),
-          ),
-        );
-
-        skillWidgets.add(
-          const SizedBox(height: 12),
-        );
+        skillWidgets.add(const SizedBox(height: 12));
       }
     }
 
@@ -268,12 +313,10 @@ class _ChooseSkillsScreenState
             style: GoogleFonts.josefinSans(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Colors.black,
+              color: AppColors.textPrimary,
             ),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 14),
           ...skillWidgets,
         ],
       ),
@@ -283,18 +326,16 @@ class _ChooseSkillsScreenState
   Widget _buildSkillChip(
       String skill, {
         bool isParent = false,
+        String? parent,
         List<String> children = const [],
       }) {
-    final bool isSelected =
-    _selectedSkills.contains(skill);
+    final bool isSelected = _selectedSkills.contains(skill);
 
     return Material(
-      color: isSelected
-          ? _primaryColor
-          : const Color(0xFFECECEC),
-      borderRadius: BorderRadius.circular(9),
+      color: isSelected ? AppColors.primary : AppColors.background,
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         onTap: () {
           if (isParent) {
             setState(() {
@@ -306,22 +347,23 @@ class _ChooseSkillsScreenState
               }
             });
           } else {
-            _toggleSkill(skill);
+            _toggleSkill(skill, parent: parent);
           }
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 10,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.border,
+            ),
           ),
           child: Text(
             skill,
             style: GoogleFonts.josefinSans(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: isSelected
-                  ? Colors.white
-                  : Colors.black,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? AppColors.surface : AppColors.textPrimary,
             ),
           ),
         ),
@@ -329,27 +371,25 @@ class _ChooseSkillsScreenState
     );
   }
 
-  Widget _buildSubSkills(List<String> skills) {
+  Widget _buildSubSkills(List<String> skills, {required String parent}) {
     if (skills.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F1F1),
-        borderRadius: BorderRadius.circular(22),
+        color: AppColors.primaryLight.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
       ),
       child: Wrap(
         spacing: 10,
         runSpacing: 8,
-        children: skills.map((skill) {
-          return _buildSkillChip(skill);
-        }).toList(),
+        children: skills
+            .map((skill) => _buildSkillChip(skill, parent: parent))
+            .toList(),
       ),
     );
   }
@@ -357,64 +397,22 @@ class _ChooseSkillsScreenState
   Widget _buildBottomSection() {
     return SafeArea(
       top: false,
-      child: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          8,
-          20,
-          30,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_selectedSkills.isEmpty) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Please select at least one skill',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryColor,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                ),
-                child: Text(
-                  'Next',
-                  style: GoogleFonts.roboto(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            color: AppColors.surface,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                HireUsButton(text: 'Next', onPressed: _handleNext),
+                const SizedBox(height: 12),
+                const PoweredByText(),
+              ],
             ),
-
-            const SizedBox(height: 18),
-
-            Text(
-              'Powered by Trainco (PVT) LTD',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.roboto(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF6B7280),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

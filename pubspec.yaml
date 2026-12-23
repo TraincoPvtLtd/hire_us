@@ -15,10 +15,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   lottie: ^3.8.2
   country_picker: ^2.0.28
-
+  file_picker: ^13.4.1
   image_picker: ^1.2.4
-  file_picker: ^13.6.0
-  google_fonts: ^9.0.0
+  google_fonts: ^6.2.1
 
 
 dev_dependencies:

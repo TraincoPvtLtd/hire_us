@@ -1,205 +1,588 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
+import 'package:hire_us/core/widgets/app_alert.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ContractorRegScreen extends StatefulWidget {
-  const ContractorRegScreen({super.key});
+  final void Function(Map<String, dynamic>)? onNext;
+
+  const ContractorRegScreen({
+    super.key,
+    this.onNext,
+  });
 
   @override
   State<ContractorRegScreen> createState() => _ContractorRegScreenState();
 }
 
 class _ContractorRegScreenState extends State<ContractorRegScreen> {
-  String selectedArea = 'Colombo';
+  static const int _maxImageBytes = 5 * 1024 * 1024;
+  static const List<String> _availableAreas = [
+    'Colombo',
+    'Gampaha',
+    'Kurunegala',
+  ];
 
-  Widget field(
-    String hint, {
-    TextInputType keyboard = TextInputType.text,
-    String? error,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextFormField(
-          keyboardType: keyboard,
-          style: GoogleFonts.roboto(fontSize: 14, color: Colors.black87),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: GoogleFonts.roboto(fontSize: 13, color: Colors.black87),
-            isDense: true,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 11,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: Color(0xFFF0F0F0)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: AppColors.primary),
+  final _formKey = GlobalKey<FormState>();
+  final _imagePicker = ImagePicker();
+
+  final _businessNameController = TextEditingController();
+  final _contactController = TextEditingController();
+  final _locationController = TextEditingController();
+  final _experienceController = TextEditingController();
+
+  final Set<String> _selectedAreas = {'Colombo'};
+  String? _areaError;
+  bool _hasSubmitted = false;
+
+  XFile? _logoFile;
+  Uint8List? _logoBytes;
+  XFile? _coverFile;
+  Uint8List? _coverBytes;
+
+  @override
+  void dispose() {
+    _businessNameController.dispose();
+    _contactController.dispose();
+    _locationController.dispose();
+    _experienceController.dispose();
+    super.dispose();
+  }
+
+  Future<ImageSource?> _chooseImageSource() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    'Take a photo',
+                    style: GoogleFonts.josefinSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    'Choose from gallery',
+                    style: GoogleFonts.josefinSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+                ),
+              ],
             ),
           ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(
-              error,
-              style: GoogleFonts.roboto(fontSize: 10, color: AppColors.error),
-            ),
-          ),
-      ],
+        );
+      },
     );
   }
 
-  Widget areaChip(String area) {
-    final selected = selectedArea == area;
-    return InkWell(
-      borderRadius: BorderRadius.circular(9),
-      onTap: () => setState(() => selectedArea = area),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : const Color(0xFFF0F0F0),
-          borderRadius: BorderRadius.circular(9),
+  Future<void> _pickMedia({required bool isLogo}) async {
+    final source = await _chooseImageSource();
+    if (source == null || !mounted) return;
+
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+      );
+      if (image == null || !mounted) return;
+
+      final size = await image.length();
+      if (!mounted) return;
+
+      if (size <= 0 || size > _maxImageBytes) {
+        AppAlert.warning(context, 'Please select a valid image up to 5MB.');
+        return;
+      }
+
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+
+      setState(() {
+        if (isLogo) {
+          _logoFile = image;
+          _logoBytes = bytes;
+        } else {
+          _coverFile = image;
+          _coverBytes = bytes;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      AppAlert.error(context, 'Unable to select image.');
+    }
+  }
+
+  String? _validateRequired(String? value, String label) {
+    if ((value ?? '').trim().isEmpty) {
+      return '$label is required';
+    }
+    return null;
+  }
+
+  String? _validatePhone(String? value) {
+    final raw = (value ?? '').trim();
+    if (raw.isEmpty) {
+      return 'Contact number is required';
+    }
+    final cleaned = raw.replaceAll(RegExp(r'[\s\-]'), '');
+    final slPhoneRegex = RegExp(r'^(?:\+?94|0)[1-9]\d{8}$');
+    if (!slPhoneRegex.hasMatch(cleaned)) {
+      return 'Enter a valid Sri Lankan number (e.g. 0771234567)';
+    }
+    return null;
+  }
+
+  String? _validateExperience(String? value) {
+    final raw = (value ?? '').trim();
+    if (raw.isEmpty) {
+      return 'Experience is required';
+    }
+    final years = int.tryParse(raw);
+    if (years == null || years < 0 || years > 60) {
+      return 'Enter a value between 0 and 60';
+    }
+    return null;
+  }
+
+  void _submitForm() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _hasSubmitted = true;
+      _areaError =
+      _selectedAreas.isEmpty ? 'Select at least one working area' : null;
+    });
+
+    final isFormValid = _formKey.currentState?.validate() ?? false;
+    if (!isFormValid || _selectedAreas.isEmpty) {
+      AppAlert.error(context, 'Please check the highlighted fields.');
+      return;
+    }
+
+    final payload = <String, dynamic>{
+      'businessName': _businessNameController.text.trim(),
+      'contactNumber': _contactController.text.trim(),
+      'businessLocation': _locationController.text.trim(),
+      'experienceYears': int.parse(_experienceController.text.trim()),
+      'workingAreas': _selectedAreas.toList(),
+      'logoFile': _logoFile,
+      'coverFile': _coverFile,
+    };
+
+    if (widget.onNext != null) {
+      widget.onNext!(payload);
+      return;
+    }
+
+    AppAlert.success(
+      context,
+      'Saved ${_businessNameController.text.trim()}.',
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String hint,
+    required String? Function(String?) validator,
+    TextInputType keyboard = TextInputType.text,
+    TextInputAction action = TextInputAction.next,
+    TextCapitalization capitalization = TextCapitalization.none,
+    List<TextInputFormatter>? inputFormatters,
+    IconData? prefixIcon,
+  }) {
+    final borderRadius = BorderRadius.circular(10);
+
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboard,
+      textInputAction: action,
+      textCapitalization: capitalization,
+      inputFormatters: inputFormatters,
+      validator: validator,
+      onFieldSubmitted:
+      action == TextInputAction.done ? (_) => _submitForm() : null,
+      style: GoogleFonts.josefinSans(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textPrimary,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: GoogleFonts.josefinSans(
+          fontSize: 13.5,
+          color: AppColors.textSecondary,
         ),
-        child: Text(
-          area,
-          style: GoogleFonts.josefinSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : Colors.black87,
+        errorStyle: GoogleFonts.josefinSans(
+          fontSize: 11.5,
+          color: AppColors.error,
+          height: 1.15,
+        ),
+        prefixIcon: prefixIcon == null
+            ? null
+            : Icon(prefixIcon, size: 19, color: AppColors.textSecondary),
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: const BorderSide(color: AppColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: const BorderSide(color: AppColors.error, width: 1.4),
+        ),
+      ),
+    );
+  }
+
+  Widget _areaChip(String area) {
+    final selected = _selectedAreas.contains(area);
+
+    return Material(
+      color: selected ? AppColors.primary : AppColors.background,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          setState(() {
+            if (selected) {
+              _selectedAreas.remove(area);
+            } else {
+              _selectedAreas.add(area);
+            }
+            if (_selectedAreas.isNotEmpty) {
+              _areaError = null;
+            }
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: AppColors.surface,
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                area,
+                style: GoogleFonts.josefinSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? AppColors.surface : AppColors.textPrimary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
+  Widget _buildMediaHeader() {
+    return Container(
+      width: double.infinity,
+      height: 150,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: _coverBytes != null
+                ? Image.memory(
+              _coverBytes!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const ColoredBox(color: AppColors.background);
+              },
+            )
+                : const ColoredBox(color: AppColors.background),
+          ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _pickMedia(isLogo: false),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          Container(
+            width: 92,
+            height: 92,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primaryLight,
+              border: Border.all(color: AppColors.surface, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.textPrimary.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _pickMedia(isLogo: true),
+                child: _logoBytes != null
+                    ? Image.memory(
+                  _logoBytes!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.camera_alt_outlined,
+                      color: AppColors.primary,
+                      size: 26,
+                    );
+                  },
+                )
+                    : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.camera_alt_outlined,
+                      color: AppColors.primary,
+                      size: 26,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Logo',
+                      style: GoogleFonts.josefinSans(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 10,
+            right: 12,
+            child: Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              elevation: 2,
+              shadowColor: AppColors.textPrimary.withValues(alpha: 0.18),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _pickMedia(isLogo: false),
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(
+                    Icons.add_a_photo_outlined,
+                    color: AppColors.textPrimary,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth.clamp(0.0, 420.0).toDouble();
-
-              return Center(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        resizeToAvoidBottomInset: true,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
                 child: SizedBox(
-                  width: width,
-                  height: constraints.maxHeight,
+                  width: double.infinity,
                   child: Column(
                     children: [
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 8),
-                              const HireUsLogo(width: 108),
-                              const SizedBox(height: 12),
-                              Center(
-                                child: Text(
-                                  'Build your profile',
-                                  style: GoogleFonts.josefinSans(
-                                    fontSize: 30,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              Container(
-                                width: double.infinity,
-                                height: 145,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8E8E8),
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 46,
-                                      backgroundColor: const Color(0xFFD9D9D9),
-                                      child: IconButton(
-                                        onPressed: () {},
-                                        icon: const Icon(
-                                          Icons.camera_alt_outlined,
-                                          color: Colors.black87,
-                                          size: 28,
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      bottom: 6,
-                                      right: 7,
-                                      child: IconButton(
-                                        onPressed: () {},
-                                        icon: const Icon(
-                                          Icons.camera_alt_outlined,
-                                          color: Colors.black87,
-                                          size: 26,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              field('Business Name'),
-                              const SizedBox(height: 10),
-                              field(
-                                'Contact Number',
-                                keyboard: TextInputType.phone,
-                                error: 'Invalid Mobile Number',
-                              ),
-                              const SizedBox(height: 10),
-                              field('Business Location'),
-                              const SizedBox(height: 10),
-                              field(
-                                'Experience (Years)',
-                                keyboard: TextInputType.number,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Working Areas',
-                                style: GoogleFonts.josefinSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
+                        child: RepaintBoundary(
+                          child: SingleChildScrollView(
+                            keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Form(
+                              key: _formKey,
+                              autovalidateMode: _hasSubmitted
+                                  ? AutovalidateMode.onUserInteraction
+                                  : AutovalidateMode.disabled,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  areaChip('Colombo'),
-                                  areaChip('Gampaha'),
-                                  areaChip('Kurunegala'),
+                                  const SizedBox(height: 8),
+                                  const HireUsLogo(width: 108),
+                                  const SizedBox(height: 12),
+                                  Center(
+                                    child: Text(
+                                      'Build your profile',
+                                      style: GoogleFonts.josefinSans(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  _buildMediaHeader(),
+                                  const SizedBox(height: 16),
+                                  _field(
+                                    controller: _businessNameController,
+                                    hint: 'Business Name',
+                                    prefixIcon: Icons.storefront_outlined,
+                                    capitalization: TextCapitalization.words,
+                                    validator: (v) =>
+                                        _validateRequired(v, 'Business name'),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _field(
+                                    controller: _contactController,
+                                    hint: 'Contact Number (e.g. 0771234567)',
+                                    prefixIcon: Icons.phone_outlined,
+                                    keyboard: TextInputType.phone,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[\d+\s\-]'),
+                                      ),
+                                      LengthLimitingTextInputFormatter(15),
+                                    ],
+                                    validator: _validatePhone,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _field(
+                                    controller: _locationController,
+                                    hint: 'Business Location',
+                                    prefixIcon: Icons.location_on_outlined,
+                                    capitalization: TextCapitalization.words,
+                                    validator: (v) => _validateRequired(
+                                      v,
+                                      'Business location',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _field(
+                                    controller: _experienceController,
+                                    hint: 'Experience (Years)',
+                                    prefixIcon: Icons.work_outline_rounded,
+                                    keyboard: TextInputType.number,
+                                    action: TextInputAction.done,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(2),
+                                    ],
+                                    validator: _validateExperience,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Working Areas',
+                                    style: GoogleFonts.josefinSans(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children:
+                                    _availableAreas.map(_areaChip).toList(),
+                                  ),
+                                  if (_areaError != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        _areaError!,
+                                        style: GoogleFonts.josefinSans(
+                                          fontSize: 11.5,
+                                          color: AppColors.error,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      HireUsButton(text: 'Next', onPressed: () {}),
+                      HireUsButton(text: 'Next', onPressed: _submitForm),
                       const SizedBox(height: 9),
                       const PoweredByText(),
                     ],
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),

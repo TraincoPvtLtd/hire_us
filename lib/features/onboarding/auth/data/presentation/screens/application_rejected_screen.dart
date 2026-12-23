@@ -1,21 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lottie/lottie.dart';
 import 'package:hire_us/core/theme/app_colors.dart';
+import 'package:hire_us/core/widgets/app_alert.dart';
 import 'package:hire_us/features/onboarding/presentation/widgets/onboarding_widgets.dart';
+import 'package:lottie/lottie.dart';
+
 import 'edit_and_resubmit_screen.dart';
 
 class ApplicationRejectedScreen extends StatelessWidget {
-  const ApplicationRejectedScreen({super.key});
+  final String rejectionReason;
+  final bool profileVerified;
+  final bool documentsVerified;
+  final VoidCallback? onContactSupport;
+  final VoidCallback? onEditResubmit;
 
-  Widget statusRow(String label, String status, bool verified) {
+  const ApplicationRejectedScreen({
+    super.key,
+    this.rejectionReason =
+    'NIC back side image is blurry and unreadable.\nPlease upload a clear photo and resubmit.',
+    this.profileVerified = true,
+    this.documentsVerified = false,
+    this.onContactSupport,
+    this.onEditResubmit,
+  });
+
+  Widget _statusRow(String label, String status, bool verified) {
     final color = verified ? AppColors.success : AppColors.error;
     return Row(
       children: [
-        Icon(verified ? Icons.check_circle : Icons.warning_rounded, color: color, size: 19),
+        Icon(
+          verified ? Icons.check_circle : Icons.warning_rounded,
+          color: color,
+          size: 19,
+        ),
         const SizedBox(width: 8),
-        Expanded(child: Text(label, style: GoogleFonts.josefinSans(fontSize: 14))),
-        Text(status, style: GoogleFonts.josefinSans(fontSize: 13, color: color)),
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.josefinSans(
+              fontSize: 14,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+        Text(
+          status,
+          style: GoogleFonts.josefinSans(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
       ],
     );
   }
@@ -23,113 +58,201 @@ class ApplicationRejectedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth.clamp(0.0, 420.0).toDouble();
-              final scale = (constraints.maxHeight / 700).clamp(0.72, 1.0).toDouble();
-
-              return Center(
-                child: SizedBox(
-                  width: width,
-                  height: constraints.maxHeight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: 8 * scale),
-                      const Align(alignment: Alignment.centerLeft, child: HireUsLogo(width: 108)),
-                      SizedBox(height: 16 * scale),
-                      Expanded(
-                        child: Center(
-                          child: Lottie.asset(
-                            'assets/animations/Failed.json',
-                            height: 220,
-                            fit: BoxFit.contain,
-                            repeat: true,
-                            reverse: true,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: HireUsLogo(width: 108),
+                  ),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: Lottie.asset(
+                      'assets/animations/Failed.json',
+                      height: 210,
+                      fit: BoxFit.contain,
+                      repeat: true,
+                      reverse: true,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const SizedBox(
+                          height: 140,
+                          child: Icon(
+                            Icons.error_outline_rounded,
+                            color: AppColors.error,
+                            size: 72,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Application Rejected',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.josefinSans(
+                      fontSize: 29,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Please review the feedback from HireUs Admin and update your details.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.josefinSans(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.45),
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          color: AppColors.error.withValues(alpha: 0.14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Rejection Reason',
+                                  style: GoogleFonts.josefinSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.error,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'Action Required',
+                                  style: GoogleFonts.josefinSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.surface,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      SizedBox(height: 16 * scale),
-                      Center(
-                        child: Text('Application Rejected',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.josefinSans(fontSize: 30 * scale, color: Colors.black)),
-                      ),
-                      SizedBox(height: 9 * scale),
-                      Center(
-                        child: Text(
-                          'Please review the feedback from HireUs Admin and update your details.',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.josefinSans(fontSize: 14 * scale, color: AppColors.textSecondary),
-                        ),
-                      ),
-                      SizedBox(height: 14 * scale),
-                      Container(
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFE8A0A0)),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10 * scale),
-                              color: const Color(0xFFFAD7D7),
-                              child: Row(
-                                children: [
-                                  Expanded(child: Text('Rejection Reason', style: GoogleFonts.josefinSans(fontSize: 15 * scale, fontWeight: FontWeight.w600))),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5 * scale),
-                                    decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(20)),
-                                    child: Text('Action Required', style: GoogleFonts.josefinSans(fontSize: 11 * scale, color: Colors.white)),
-                                  ),
-                                ],
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            rejectionReason,
+                            style: GoogleFonts.josefinSans(
+                              fontSize: 14,
+                              color: AppColors.textPrimary,
+                              height: 1.35,
                             ),
-                            Padding(
-                              padding: EdgeInsets.all(12 * scale),
-                              child: Text(
-                                'NIC back side image is blurry and unreadable.\nPlease upload a clear photo and resubmit.',
-                                style: GoogleFonts.josefinSans(fontSize: 14 * scale, color: Colors.black87),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 12 * scale),
-                      Container(
-                        padding: EdgeInsets.all(12 * scale),
-                        decoration: BoxDecoration(color: const Color(0xFFF3F3F3), borderRadius: BorderRadius.circular(10)),
-                        child: Column(
-                          children: [
-                            statusRow('Basic Profile Info', 'Verified', true),
-                            SizedBox(height: 10 * scale),
-                            statusRow('Uploaded Documents', 'Needs Update', false),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 10 * scale),
-                      HireUsButton(
-                        text: 'Edit & Resubmit',
-                        onPressed: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (context) => const EditAndResubmitScreen()));
-                        },
-                      ),
-                      SizedBox(height: 12 * scale),
-                      Center(child: Text('Contact Support', style: GoogleFonts.josefinSans(fontSize: 14 * scale, color: AppColors.textSecondary))),
-                      SizedBox(height: 4 * scale),
-                      const PoweredByText(),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        _statusRow(
+                          'Basic Profile Info',
+                          profileVerified ? 'Verified' : 'Needs Update',
+                          profileVerified,
+                        ),
+                        const SizedBox(height: 10),
+                        _statusRow(
+                          'Uploaded Documents',
+                          documentsVerified ? 'Verified' : 'Needs Update',
+                          documentsVerified,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  HireUsButton(
+                    text: 'Edit & Resubmit',
+                    onPressed: () {
+                      if (onEditResubmit != null) {
+                        onEditResubmit!();
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditAndResubmitScreen(
+                            rejectionReason: rejectionReason,
+                            profileVerified: profileVerified,
+                            nicFrontVerified: profileVerified,
+                            nicBackVerified: documentsVerified,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: () {
+                        if (onContactSupport != null) {
+                          onContactSupport!();
+                        } else {
+                          AppAlert.info(
+                            context,
+                            'Contact support is not connected yet.',
+                          );
+                        }
+                      },
+                      child: Text(
+                        'Contact Support',
+                        style: GoogleFonts.josefinSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const PoweredByText(),
+                ],
+              ),
+            ),
           ),
         ),
       ),

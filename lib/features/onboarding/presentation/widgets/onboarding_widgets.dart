@@ -209,7 +209,7 @@ class OrDivider extends StatelessWidget {
   }
 }
 
-// Powered by text
+
 class PoweredByText extends StatelessWidget {
   final double fontSize;
 
